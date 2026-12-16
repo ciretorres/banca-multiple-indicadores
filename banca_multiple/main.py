@@ -15,10 +15,12 @@ from .config import (
     DIR_SALIDAS,
     PDF_ICAP,
     SALIDA_DEFECTO,
+    SECTOR40_PDF,
 )
 from .filas import preparar_filas
 from .hojas import escribir_xlsx
 from .pdf_icap import leer_icap
+from .razon_social import leer_razon_social
 from .tablero import leer_tablero
 from .utilidades import fecha_anterior, fecha_anterior_anio, fecha_mes
 from .validacion_datos import validar_datos
@@ -117,9 +119,11 @@ def main() -> int:
     )
     ruta_universo = dir_entradas / BE_UNIVERSO
     ruta_pdf = ruta_pdf_icap(args, dir_entradas)
+    ruta_sector40 = dir_entradas / SECTOR40_PDF
 
     faltantes = [
-        str(ruta) for ruta in (ruta_csv, ruta_universo, ruta_pdf) if not ruta.exists()
+        str(ruta) for ruta in (ruta_csv, ruta_universo, ruta_pdf, ruta_sector40)
+        if not ruta.exists()
     ]
     if faltantes:
         disponibles = sorted(archivo.name for archivo in dir_entradas.iterdir() if archivo.is_file())
@@ -139,6 +143,10 @@ def main() -> int:
 
     print(f"Entradas: {dir_entradas}")
     print(f"Universo: {len(universo)} bancos · {ruta_universo.name}")
+
+    claves_sector40 = {reg["clave"] for reg in universo}
+    razon_social = leer_razon_social(ruta_sector40, claves_sector40)
+    print(f"PDF de razones sociales: {ruta_sector40.name} · {len(razon_social)} claves")
 
     datos_icap = leer_icap(ruta_pdf, nombres)
     print(f"PDF de ICAP: {ruta_pdf.name} · corte {datos_icap['fecha']}")
@@ -170,7 +178,8 @@ def main() -> int:
 
     todo_ok = validar_datos(tablero, filas, universo, roa_roe_be, icap=datos_icap)
     escribir_xlsx(
-        universo, bajas, nombres, filas, salida, datos_icap=datos_icap
+        universo, bajas, nombres, filas, salida, datos_icap=datos_icap,
+        razon_social=razon_social,
     )
     todo_ok &= validar_libro(salida, universo, filas)
 

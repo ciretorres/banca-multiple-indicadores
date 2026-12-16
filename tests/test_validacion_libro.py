@@ -52,11 +52,11 @@ def libro_valido(tmp_path):
     return ruta, filas
 
 
-def test_encabezados_del_catalogo_son_los_siete_esperados(libro_valido):
+def test_encabezados_del_catalogo_son_los_seis_esperados(libro_valido):
     ruta, filas = libro_valido
     wb = load_workbook(ruta)
 
-    assert [wb["Catálogo"].cell(row=FILA_ENC, column=j).value for j in range(1, 8)] == ENC_CATALOGO
+    assert [wb["Catálogo"].cell(row=FILA_ENC, column=j).value for j in range(1, 7)] == ENC_CATALOGO
     assert validar_libro(ruta, UNIVERSO, filas) is True
 
 

@@ -28,10 +28,7 @@ ROJO_FONT = Font(color="842029", bold=True)
 FILA_ENC = 4
 FILA_DATOS = 5
 
-ENC_CATALOGO = [
-    "No.", "Clave CASFIM", "Banco", "Categoría", "Estatus", "Tipo",
-    "Fecha de Autorización",
-]
+ENC_CATALOGO = ["No.", "Clave CASFIM", "Banco", "Razón Social", "Categoría", "Estatus"]
 
 ENC_DATOS = [
     "No.", "Banco", "Año", "Mes", "Trimestre",
