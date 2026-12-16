@@ -8,7 +8,9 @@ cortes trimestrales en valores para que Copilot los lea sin depender de fórmula
 Las cifras financieras vienen del **tablero mensual de la CNBV** (`040_TO.csv`)
 y del **boletín electrónico** (`BE BM YYYYMM.xlsx`, que aporta el universo y el
 ROA/ROE publicados). El ICAP, CCB y CCF de septiembre de 2026 se toman del
-**PDF de Banco de México**, porque el tablero aún no publica ese mes.
+**PDF de Banco de México**, porque el tablero aún no publica ese mes. La
+Razón Social de cada banco se lee del **PDF de gob.mx Sector 40**
+(`entradas/sector40.pdf`).
 
 ## Estructura
 
@@ -22,6 +24,7 @@ banca-multiple-indicadores/
 │   │       └── catalogo_instituciones_040.csv
 │   ├── BE BM 202609.xlsx                     universo y ROA/ROE publicados
 │   ├── ICAP_BM_202609.pdf                    ICAP/CCB/CCF del corte 202609
+│   ├── sector40.pdf                          razones sociales (PDF gob.mx Sector 40)
 │   └── README.md                             cómo reconstruir esta carpeta
 ├── salidas/                                  libros generados (no versionado)
 │   ├── Bancos_Multiples_Indicadores_Datos.xlsx         7 hojas (Catálogo, 2 Datos Fuente, 2 Indicadores, Diccionario, Semáforos)
@@ -38,13 +41,14 @@ banca-multiple-indicadores/
 │   ├── be.py                                 boletín BE: universo y ROA/ROE
 │   ├── tablero.py                            lee el CSV mensual (040_TO.csv)
 │   ├── pdf_icap.py                           lee el PDF de ICAP de Banxico
+│   ├── razon_social.py                       razones sociales del PDF Sector 40
 │   ├── filas.py                              arma las filas de cada año
 │   ├── validacion_datos.py                   validaciones contra BE, tablero y PDF
 │   ├── estilos.py                            paleta, formatos, encabezados y helpers
 │   ├── fichas.py                             FICHAS: diccionario y semáforos
 │   ├── hojas/                                escritura de las hojas
 │   │   ├── __init__.py                       escribir_xlsx (orden de hojas)
-│   │   ├── catalogo.py                       Catálogo: 7 columnas
+│   │   ├── catalogo.py                       Catálogo: 6 columnas
 │   │   ├── datos_fuente.py                   Datos Fuente {año}
 │   │   ├── indicadores.py                    Indicadores {año} + formato condicional
 │   │   ├── diccionario.py                    Diccionario
@@ -55,9 +59,11 @@ banca-multiple-indicadores/
 │   └── comparar.py                           compara dos libros y dos stdout
 ├── tests/
 │   ├── fixtures/
-│   │   └── tablero_mini.csv                  CSV mini versionado (no usa entradas/)
+│   │   ├── tablero_mini.csv                  CSV mini versionado (no usa entradas/)
+│   │   └── sector40_fixture.pdf              copia del PDF de gob.mx Sector 40
 │   ├── test_config.py, test_cli.py, test_filas.py, test_hojas.py
-│   ├── test_be.py, test_tablero.py, test_pdf_icap.py, test_utilidades.py
+│   ├── test_be.py, test_tablero.py, test_pdf_icap.py, test_razon_social.py
+│   ├── test_utilidades.py
 │   ├── test_indicadores_valores.py, test_semaforos.py
 │   └── test_validacion_datos.py, test_validacion_libro.py, test_vista_copilot.py
 ├── docs/specs/                               specs, planes y tareas del ciclo
@@ -145,9 +151,10 @@ completos.
 .venv/bin/pyflakes banca_multiple/ tests generar_banca_multiple.py generar_vista_copilot.py
 ```
 
-Los tests (en `tests/`) usan un CSV mini versionado y no requieren las carpetas
-`entradas/` ni `salidas/`, excepto la prueba del PDF real, que se omite si el
-archivo no está.
+Los tests (en `tests/`) usan un CSV mini versionado y la copia fixture del
+PDF Sector 40 (`tests/fixtures/sector40_fixture.pdf`); no requieren las
+carpetas `entradas/` ni `salidas/`, excepto la prueba del PDF real de ICAP,
+que se omite si el archivo no está.
 
 ## Uso
 
@@ -242,7 +249,7 @@ diccionario y semáforos), más la vista separada descrita arriba.
 
 | Hoja | Contenido |
 |---|---|
-| `Catálogo` | 54 bancos: No., Clave CASFIM, Banco, Categoría, Estatus, Tipo y Fecha de Autorización; al final, notas de origen. |
+| `Catálogo` | 54 bancos: No., Clave CASFIM, Banco, Razón Social, Categoría y Estatus; al final, notas de origen. La Razón Social proviene del PDF de gob.mx (Sector 40). |
 | `Datos Fuente 2026` | 38 columnas: cifras mensuales enero–septiembre de 2026, 54 bancos por mes. |
 | `Indicadores 2026` | 16 columnas visibles + mediana oculta (Q): indicadores por fórmula contra `Datos Fuente` del mismo año. |
 | `Datos Fuente 2025` | Ídem para enero–diciembre de 2025. |
@@ -283,8 +290,11 @@ Conceptos utilizados (códigos de `config.CONCEPTOS`):
 | Gastos de administración | `40100011` | Ingresos de operación | `40100170` |
 | CCL | `601` | CFEN | `610` |
 
-Del BE se leen el universo (clave CASFIM, nombre, estatus y tipo) y el
+Del BE se leen el universo (clave CASFIM, nombre y estatus) y el
 ROA/ROE publicados para validar. El cruce es siempre por **Clave CASFIM**.
+La Razón Social se lee del PDF de gob.mx (Sector 40, `entradas/sector40.pdf`),
+con la clave normalizada (`40-002` → `040002`); si falta una clave del
+universo, la generación se detiene.
 
 ## Unidades
 
@@ -400,7 +410,7 @@ como valores.
 5. **ICAP / CCB / CCF del PDF** contra el tablero cuando ese mes viene publicado;
    tolerancia de 0.02 puntos. Si el tablero no trae ese mes, se imprime
    `sin contraste en tablero · fuente PDF` y no se marca diferencia.
-6. **Estructura del libro:** nombres y orden de hojas, filas por año, 7
+6. **Estructura del libro:** nombres y orden de hojas, filas por año, 6
    encabezados exactos del catálogo, fórmulas visibles, 11 indicadores en el
    diccionario, 11 bloques de semáforo y 34 reglas de formato condicional.
 
@@ -508,3 +518,4 @@ Leyenda) están documentados en su `task.md`.
 - [Tablero de análisis e información financiera de la CNBV ( Power BI ) de Banca Múltiple](https://app.fabric.microsoft.com/view?r=eyJrIjoiZGRmYWMyOGQtNTM0My00NWY0LTk2ZTQtMzMxMmFlZDU3NWJjIiwidCI6IjVlMmM0OTc3LTEwN2QtNDBhMy04YWY3LTcwMDc0ODFhNjBkNCIsImMiOjR9)
 - [Boletines estadísticos de Banca Múltiple](https://portafolioinfo.cnbv.gob.mx/Paginas/Contenidos.aspx?ID=40&Contenido=Boletines&Titulo=Banca%20M%C3%BAltiple)
 - [Nivel de capitalización y alertas tempranas de Banca Múltiple - Índice de capitalización](https://portafolioinfo.cnbv.gob.mx/Paginas/Contenidos.aspx?ID=40&Contenido=%C3%8Dndice%20de%20Capitalizaci%C3%B3n%20y%20Alertas%20Tempranas&Titulo=Banca%20M%C3%BAltiple)
+- [PDF Sector 40 (gob.mx)](https://www.gob.mx/cms/uploads/attachment/file/1097072/sector40.pdf) — razones sociales por clave CASFIM

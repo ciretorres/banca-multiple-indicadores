@@ -82,18 +82,47 @@ def test_escribe_nd_en_meses_sin_pdf():
     assert ws.cell(row=FILA_DATOS, column=38).value == ND
 
 
-def test_catalogo_tiene_siete_columnas_sin_federacion_ni_nivel():
+def test_catalogo_tiene_seis_columnas_sin_federacion_ni_nivel():
     assert ENC_CATALOGO == [
-        "No.", "Clave CASFIM", "Banco", "Categoría", "Estatus", "Tipo",
-        "Fecha de Autorización",
+        "No.", "Clave CASFIM", "Banco", "Razón Social", "Categoría", "Estatus",
     ]
 
     wb = Workbook()
     escribir_catalogo(wb, UNIVERSO_CATALOGO, {}, [], datos_icap=DATOS_ICAP)
     ws = wb["Catálogo"]
 
-    assert [ws.cell(row=4, column=j).value for j in range(1, 8)] == ENC_CATALOGO
-    assert ws.max_column == 7
+    assert [ws.cell(row=4, column=j).value for j in range(1, 7)] == ENC_CATALOGO
+    assert ws.max_column == 6
+    assert ws["A3"].value is not None
+    assert "Sector 40" in str(ws["A3"].value)
+
+
+def test_catalogo_de_seis_columnas_con_anchos_filtro_y_notas_sobre_A_f():
+    wb = Workbook()
+    escribir_catalogo(wb, UNIVERSO_CATALOGO, {}, [], datos_icap=DATOS_ICAP)
+    ws = wb["Catálogo"]
+
+    assert ws.auto_filter.ref == "A4:F6"
+    assert ws.column_dimensions["A"].width == 6
+    assert ws.column_dimensions["B"].width == 13
+    assert ws.column_dimensions["C"].width == 28
+    assert ws.column_dimensions["D"].width == 45
+    assert ws.column_dimensions["E"].width == 12
+    assert ws.column_dimensions["F"].width == 14
+    assert any(
+        rango.min_col == 1 and rango.max_col == 6
+        for rango in ws.merged_cells.ranges
+    )
+
+
+def test_catalogo_col_6_usa_el_estado_del_universo():
+    wb = Workbook()
+    universo = [dict(reg, estatus="En operación") for reg in UNIVERSO_CATALOGO]
+    escribir_catalogo(wb, universo, {}, [], datos_icap=DATOS_ICAP)
+    ws = wb["Catálogo"]
+
+    assert ws.cell(row=FILA_DATOS, column=6).value == "En operación"
+    assert ws.cell(row=FILA_DATOS + 1, column=6).value == "En operación"
 
 
 def test_catalogo_toma_la_categoria_del_pdf_y_n_d_si_falta():
@@ -101,11 +130,24 @@ def test_catalogo_toma_la_categoria_del_pdf_y_n_d_si_falta():
     escribir_catalogo(wb, UNIVERSO_CATALOGO, {}, [], datos_icap=DATOS_ICAP)
     ws = wb["Catálogo"]
 
-    assert ws.cell(row=FILA_DATOS, column=4).value == "I"
-    assert ws.cell(row=FILA_DATOS + 1, column=4).value == ND
-    assert ws.cell(row=FILA_DATOS, column=5).value == ND
+    assert ws.cell(row=FILA_DATOS, column=4).value == ND
+    assert ws.cell(row=FILA_DATOS, column=5).value == "I"
+    assert ws.cell(row=FILA_DATOS + 1, column=5).value == ND
     assert ws.cell(row=FILA_DATOS, column=6).value == ND
-    assert ws.cell(row=FILA_DATOS, column=7).value == ND
+
+
+def test_catalogo_toma_la_razon_social_del_sector40():
+    wb = Workbook()
+    escribir_catalogo(
+        wb, UNIVERSO_CATALOGO, {}, [], datos_icap=DATOS_ICAP,
+        razon_social={"040002": "Banco Uno, S.A., Institución de Banca Múltiple"},
+    )
+    ws = wb["Catálogo"]
+
+    assert ws.cell(row=FILA_DATOS, column=4).value == (
+        "Banco Uno, S.A., Institución de Banca Múltiple"
+    )
+    assert ws.cell(row=FILA_DATOS + 1, column=4).value == ND
 
 
 def test_icap_del_pdf_se_escribe_como_numero_en_ratio():

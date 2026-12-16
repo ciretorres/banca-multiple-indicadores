@@ -14,6 +14,8 @@ Datos crudos de la CNBV. No se versionan (ver `.gitignore`).
   tempranas). El mes del corte se toma del nombre del archivo; con
   `ICAP_BM_202609.pdf` el corte es septiembre de 2026. La ruta por defecto está
   en `config.PDF_ICAP` y se sobreescribe con `--pdf-icap RUTA`.
+- `sector40.pdf`: catálogo de instituciones de Banca Múltiple del PDF de
+  gob.mx Sector 40 (razones sociales por clave CASFIM, formato `40-002`).
 
 ## Notas de liquidez
 
