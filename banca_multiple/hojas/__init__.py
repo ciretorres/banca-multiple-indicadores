@@ -22,6 +22,7 @@ def escribir_xlsx(
     filas: dict[int, list[dict]],
     ruta: Path,
     datos_icap: dict | None = None,
+    razon_social: dict[str, str] | None = None,
 ) -> None:
     anios = sorted(filas, reverse=True)
     n_entidades = len(universo) + len(bajas)
@@ -29,7 +30,7 @@ def escribir_xlsx(
     wb = Workbook()
     wb.remove(wb.active)
 
-    escribir_catalogo(wb, universo, nombres, bajas, datos_icap=datos_icap)
+    escribir_catalogo(wb, universo, nombres, bajas, datos_icap=datos_icap, razon_social=razon_social)
     for a in anios:
         escribir_datos_fuente(wb, filas[a], a, n_entidades)
     for a in anios:
